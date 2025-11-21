@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create Blog Post | Admin</title>
+    <link rel="icon" href="data:,">
+    
+    <!-- CSS Variables & Base Styles -->
+    <link rel="stylesheet" href="style.css" />
+    
+    <!-- 1. IMPORT GOOGLE FONTS -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lato:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&family=Montserrat:wght@400;600&family=Open+Sans:wght@400;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Poppins:wght@300;400;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Quill CSS -->
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #64748b;
+            --danger: #ef4444;
+            --danger-dark: #dc2626;
+            --success: #22c55e;
+            --background: #f1f5f9;
+            --surface: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --radius: 0.75rem;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            color: var(--text-main);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Header Navigation --- */
+        header {
+            background-color: var(--surface);
+            box-shadow: var(--shadow-sm);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            padding: 0.75rem 0;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--primary);
+        }
+
+        /* --- Main Editor Area --- */
+        .main-content {
+            flex: 1;
+            padding: 2rem 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .editor-card {
+            background: var(--surface);
+            width: 100%;
+            max-width: 900px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            padding: 2.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .page-header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        .page-header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* --- Form Elements --- */
+        .form-grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-main);
+        }
+
+        .form-control {
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.2s;
+            background-color: #f8fafc;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        /* --- Editor Specifics --- */
+        #editor-container {
+            height: 500px;
+            background: white;
+            border-bottom-left-radius: 0.5rem;
+            border-bottom-right-radius: 0.5rem;
+            font-family: 'Poppins', sans-serif; 
+            font-size: 1.05rem;
+        }
+        
+        .ql-toolbar {
+            border-top-left-radius: 0.5rem;
+            border-top-right-radius: 0.5rem;
+            background-color: #f8fafc;
+        }
+
+        /* --- QUILL DROPDOWN LABELS --- */
+        .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="roboto"]::before,
+        .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="roboto"]::before { content: 'Roboto'; font-family: 'Roboto', sans-serif; }
+
+        .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="poppins"]::before,
+        .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="poppins"]::before { content: 'Poppins'; font-family: 'Poppins', sans-serif; }
+
+        .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="opensans"]::before,
+        .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="opensans"]::before { content: 'Open Sans'; font-family: 'Open Sans', sans-serif; }
+
+        .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="lato"]::before,
+        .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="lato"]::before { content: 'Lato'; font-family: 'Lato', sans-serif; }
+
+        .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="montserrat"]::before,
+        .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="montserrat"]::before { content: 'Montserrat'; font-family: 'Montserrat', sans-serif; }
+
+        .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="playfair"]::before,
+        .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="playfair"]::before { content: 'Playfair Display'; font-family: 'Playfair Display', serif; }
+
+        .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="merriweather"]::before,
+        .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="merriweather"]::before { content: 'Merriweather'; font-family: 'Merriweather', serif; }
+
+        .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="lora"]::before,
+        .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="lora"]::before { content: 'Lora'; font-family: 'Lora', serif; }
+
+        .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="arial"]::before,
+        .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="arial"]::before { content: 'Arial'; font-family: 'Arial', sans-serif; }
+
+        .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="times"]::before,
+        .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="times"]::before { content: 'Times New Roman'; font-family: 'Times New Roman', serif; }
+
+        /* Apply fonts within the editor content */
+        .ql-font-roboto { font-family: 'Roboto', sans-serif; }
+        .ql-font-poppins { font-family: 'Poppins', sans-serif; }
+        .ql-font-opensans { font-family: 'Open Sans', sans-serif; }
+        .ql-font-lato { font-family: 'Lato', sans-serif; }
+        .ql-font-montserrat { font-family: 'Montserrat', sans-serif; }
+        .ql-font-playfair { font-family: 'Playfair Display', serif; }
+        .ql-font-merriweather { font-family: 'Merriweather', serif; }
+        .ql-font-lora { font-family: 'Lora', serif; }
+        .ql-font-arial { font-family: 'Arial', sans-serif; }
+        .ql-font-times { font-family: 'Times New Roman', serif; }
+
+        /* --- TEXT WRAPPING FIX --- */
+        .ql-editor {
+             overflow-y: auto; 
+             overflow-x: hidden; /* Prevent horizontal scrolling */
+             width: 100%;
+             
+             /* THIS FIXES THE ISSUE FROM THE VIDEO */
+             word-break: break-word;  /* Modern browsers */
+             overflow-wrap: anywhere; /* Forces break even for unbreakable strings */
+             white-space: pre-wrap;   /* Wraps text naturally */
+        }
+
+        /* Ensure content floats properly */
+        .ql-editor p {
+            display: block;
+            margin-bottom: 1em;
+        }
+
+        .ql-editor img {
+            max-width: 100%;
+            height: auto;
+            display: inline-block;
+        }
+
+        .ql-editor img[style*="float: left"] {
+            float: left;
+            margin: 5px 20px 10px 0;
+        }
+
+        .ql-editor img[style*="float: right"] {
+            float: right;
+            margin: 5px 0 10px 20px;
+        }
+
+        .ql-editor iframe { width: 100%; aspect-ratio: 16 / 9; height: auto; }
+
+        /* --- Image Upload Styling --- */
+        .file-upload-wrapper {
+            position: relative;
+            border: 2px dashed var(--border);
+            border-radius: 0.5rem;
+            padding: 2rem;
+            text-align: center;
+            background-color: #f8fafc;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .file-upload-wrapper:hover {
+            border-color: var(--primary);
+            background-color: #eff6ff;
+        }
+
+        .file-upload-wrapper input[type="file"] {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-placeholder {
+            pointer-events: none;
+            color: var(--text-muted);
+        }
+
+        .upload-placeholder i {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        .preview-thumb {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            border-radius: 0.5rem;
+            display: none;
+            margin-top: 1rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* --- Action Buttons --- */
+        .actions-bar {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn {
+            flex: 1;
+            padding: 0.85rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 1rem;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .btn-cancel {
+            background-color: #f1f5f9;
+            color: var(--text-muted);
+            flex: 0.5;
+        }
+        .btn-cancel:hover { background-color: #e2e8f0; color: var(--text-main); }
+
+        .btn-preview {
+            background-color: var(--secondary);
+            color: white;
+        }
+        .btn-preview:hover { background-color: #475569; }
+
+        .btn-publish {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+        }
+        .btn-publish:hover { 
+            background-color: var(--primary-dark); 
+            transform: translateY(-1px);
+        }
+
+        /* --- Modal Styles --- */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 3rem auto;
+            padding: 3rem;
+            width: 90%;
+            max-width: 800px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            position: relative;
+        }
+
+        .close-modal {
+            position: absolute;
+            right: 1.5rem;
+            top: 1.5rem;
+            font-size: 1.5rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            background: #f1f5f9;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+        .close-modal:hover { background: #e2e8f0; color: var(--text-main); }
+
+        /* Preview Content */
+        .preview-header { text-align: center; margin-bottom: 2rem; }
+        .preview-title { font-size: 2.5rem; font-weight: 800; line-height: 1.2; margin-bottom: 1rem; font-family: 'Playfair Display', serif; }
+        .preview-meta { color: var(--text-muted); font-size: 0.9rem; display: flex; justify-content: center; gap: 1.5rem; }
+        .preview-body { font-size: 1.1rem; line-height: 1.8; color: #334155; }
+        
+        /* Apply fonts to preview */
+        .preview-body .ql-font-roboto { font-family: 'Roboto', sans-serif; }
+        .preview-body .ql-font-poppins { font-family: 'Poppins', sans-serif; }
+        .preview-body .ql-font-opensans { font-family: 'Open Sans', sans-serif; }
+        .preview-body .ql-font-lato { font-family: 'Lato', sans-serif; }
+        .preview-body .ql-font-montserrat { font-family: 'Montserrat', sans-serif; }
+        .preview-body .ql-font-playfair { font-family: 'Playfair Display', serif; }
+        .preview-body .ql-font-merriweather { font-family: 'Merriweather', serif; }
+        .preview-body .ql-font-lora { font-family: 'Lora', serif; }
+        .preview-body .ql-font-arial { font-family: 'Arial', sans-serif; }
+        .preview-body .ql-font-times { font-family: 'Times New Roman', serif; }
+        
+        /* Preview Float Wrapping Fixes */
+        .preview-body {
+             overflow-x: hidden;
+             word-wrap: break-word;
+             overflow-wrap: anywhere; /* Match Editor logic */
+        }
+        .preview-body img[style*="float: left"] { 
+            float: left;
+            margin: 5px 20px 10px 0; 
+        }
+        .preview-body img[style*="float: right"] { 
+            float: right;
+            margin: 5px 0 10px 20px; 
+        }
+        .preview-body img { 
+            max-width: 100%; 
+            height: auto; 
+            display: inline-block;
+        }
+        .preview-body iframe { width: 100%; aspect-ratio: 16/9; border-radius: 0.5rem; margin: 1.5rem 0; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .editor-card { padding: 1.5rem; }
+            .actions-bar { flex-direction: column; }
+            .btn { width: 100%; }
+            .preview-title { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navigation Bar -->
+    <header>
+        <div class="container">
+            <nav class="navbar">
+                <a href="index.html" class="logo">
+                    <img id="siteLogo" src="img/logo.png" alt="YinkaAde Logo" class="logo-img" style="width: 60px;">
+                </a>
+                <ul class="nav-links">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="blog.html">Blog</a></li>
+                    <li><a href="admin.html" class="active">Dashboard</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Editor Area -->
+    <main class="main-content">
+        <div class="editor-card">
+            <div class="page-header">
+                <h1 id="pageTitle">Create New Post</h1>
+                <p>Share your thoughts with the world</p>
+            </div>
+
+            <form id="blogForm" class="form-grid">
+                <!-- Title -->
+                <div class="form-group">
+                    <label for="title">Post Title</label>
+                    <input type="text" id="title" class="form-control" placeholder="Enter an engaging title..." required />
+                </div>
+
+                <!-- Category -->
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" class="form-control" required>
+                        <option value="">Select a Category</option>
+                        <option value="Inspiration & Motivation">Inspiration & Motivation</option>
+                        <option value="Faith & Spirituality">Faith & Spirituality</option>
+                        <option value="Life Stories">Life Stories</option>
+                        <option value="Social Commentary">Social Commentary & Opinion</option>
+                        <option value="General Reflection">General Reflection</option>
+                    </select>
+                </div>
+
+                <!-- Editor -->
+                <div class="form-group">
+                    <label>Content</label>
+                    <div id="editor-container"></div>
+                    <input type="hidden" id="content">
+                </div>
+
+                <!-- Image Upload -->
+                <div class="form-group">
+                    <label>Cover Image</label>
+                    <div class="file-upload-wrapper">
+                        <input type="file" id="imageUpload" accept="image/*" />
+                        <div class="upload-placeholder">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p><strong>Click to upload</strong> or drag and drop</p>
+                            <small>SVG, PNG, JPG or GIF</small>
+                        </div>
+                    </div>
+                    <img id="previewImage" class="preview-thumb" />
+                </div>
+
+                <!-- Actions -->
+                <div class="actions-bar">
+                    <button type="button" class="btn btn-cancel" id="cancelBtn">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button type="button" class="btn btn-preview" id="previewBtn">
+                        <i class="fas fa-eye"></i> Preview
+                    </button>
+                    <button type="submit" class="btn btn-publish">
+                        <i class="fas fa-paper-plane"></i> Publish Post
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- Preview Modal -->
+    <div id="previewModal" class="modal">
+        <div class="modal-content">
+            <div class="close-modal">&times;</div>
+            <div class="preview-header">
+                <h1 id="modalTitle" class="preview-title"></h1>
+                <div id="modalMeta" class="preview-meta">
+                    <span><i class="far fa-user"></i> <span id="modalAuthor">Admin</span></span>
+                    <span><i class="far fa-folder"></i> <span id="modalCategory"></span></span>
+                    <span><i class="far fa-calendar"></i> Today</span>
+                </div>
+            </div>
+            <img id="modalImage" class="preview-thumb" style="display:none; margin-bottom: 2rem;">
+            <div id="modalBody" class="preview-body"></div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <!-- 1. Load Quill -->
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+    <!-- 2. Load Image Resize -->
+    <script src="https://unpkg.com/quill-image-resize-module@3.0.0/image-resize.min.js"></script>
+
+    <script>
+        const { 
+            createPost: supabaseCreatePost, 
+            updatePost: supabaseUpdatePost, 
+            fetchPost: supabaseFetchPost, 
+            uploadFileAndGetUrl: supabaseUploadFile, 
+            getUserId: supabaseGetUserId
+        } = window.supabase;
+
+        // --- 3. REGISTER FONTS IN JAVASCRIPT ---
+        var Font = Quill.import('formats/font');
+        Font.whitelist = ['roboto', 'poppins', 'opensans', 'lato', 'montserrat', 'playfair', 'merriweather', 'lora', 'arial', 'times'];
+        Quill.register(Font, true);
+
+        // --- IMAGE RESIZE REGISTRATION ---
+        if (window.ImageResize) {
+            const ImageResizeModule = window.ImageResize.default || window.ImageResize;
+            Quill.register('modules/imageResize', ImageResizeModule);
+        } else {
+            console.warn("ImageResize module failed to load from CDN.");
+        }
+
+        // --- INIT EDITOR ---
+        var quill = new Quill('#editor-container', {
+            theme: 'snow',
+            modules: {
+                imageResize: {
+                    displaySize: true,
+                    modules: [ 'Resize', 'DisplaySize', 'Toolbar' ] 
+                },
+                toolbar: [
+                    // Add our font list to the toolbar
+                    [{ 'font': ['poppins', 'roboto', 'opensans', 'lato', 'montserrat', 'playfair', 'merriweather', 'lora', 'arial', 'times'] }],
+                    [{ 'size': ['small', false, 'large', 'huge'] }], 
+                    [{ 'header': [1, 2, 3, false] }],
+                    ['bold', 'italic', 'underline', 'strike', 'blockquote'],
+                    [{ 'color': [] }, { 'background': [] }],
+                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                    [{ 'align': [] }],
+                    ['link', 'image', 'video'],
+                    ['clean']
+                ]
+            }
+        });
+
+        // Elements
+        const form = document.getElementById('blogForm');
+        const imageUpload = document.getElementById('imageUpload');
+        const previewImage = document.getElementById('previewImage');
+        const titleElement = document.getElementById('title');
+        const categoryElement = document.getElementById('category');
+        const submitButton = form.querySelector('.btn-publish');
+        
+        const previewBtn = document.getElementById('previewBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const modal = document.getElementById('previewModal');
+        const closeModal = document.querySelector('.close-modal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalCategory = document.getElementById('modalCategory');
+        const modalImage = document.getElementById('modalImage');
+        const modalBody = document.getElementById('modalBody');
+
+        let currentPostId = null; 
+        let currentImageUrl = null; 
+
+        // --- MAIN SETUP ---
+        document.addEventListener('DOMContentLoaded', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            currentPostId = urlParams.get('id');
+
+            if (currentPostId) {
+                document.getElementById('pageTitle').textContent = "Edit Post";
+                submitButton.innerHTML = '<i class="fas fa-save"></i> Update Post';
+                
+                const post = await supabaseFetchPost(currentPostId);
+                if (post) {
+                    titleElement.value = post.title;
+                    quill.root.innerHTML = post.content;
+                    categoryElement.value = post.category || ''; 
+                    
+                    if (post.cover_image) {
+                        previewImage.src = post.cover_image;
+                        previewImage.style.display = 'block';
+                        currentImageUrl = post.cover_image; 
+                    }
+                    imageUpload.required = false; 
+                }
+            }
+
+            // --- EVENT LISTENERS ---
+            imageUpload.addEventListener('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        previewImage.src = e.target.result;
+                        previewImage.style.display = 'block';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            form.addEventListener('submit', handleSubmit);
+
+            if (cancelBtn) {
+                cancelBtn.addEventListener('click', () => {
+                    if (confirm("Are you sure you want to cancel? Any unsaved changes will be lost.")) {
+                        window.location.href = "admin.html"; 
+                    }
+                });
+            }
+
+            if (previewBtn) {
+                previewBtn.onclick = function() {
+                    const titleVal = titleElement.value || "Untitled Post";
+                    const catVal = categoryElement.value || "Uncategorized";
+                    const contentVal = quill.root.innerHTML;
+
+                    modalTitle.textContent = titleVal;
+                    modalCategory.textContent = catVal;
+                    modalBody.innerHTML = contentVal; 
+
+                    if (previewImage.src && previewImage.style.display !== 'none') {
+                        modalImage.src = previewImage.src;
+                        modalImage.style.display = 'block';
+                    } else {
+                        modalImage.style.display = 'none';
+                    }
+                    modal.style.display = "block";
+                }
+            }
+
+            if (closeModal) {
+                closeModal.onclick = function() { modal.style.display = "none"; }
+            }
+            window.onclick = function(event) { if (event.target == modal) { modal.style.display = "none"; } }
+        });
+
+        // --- SUBMIT HANDLER ---
+        async function handleSubmit(e) {
+            e.preventDefault();
+
+            const title = titleElement.value;
+            const content = quill.root.innerHTML; 
+            const category = categoryElement.value;
+            const imageFile = imageUpload.files[0];
+
+            if (quill.getText().trim().length === 0 && !content.includes('<img')) {
+                alert("Content cannot be empty.");
+                return;
+            }
+
+            submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            submitButton.disabled = true;
+            
+            try {
+                const author_id = await supabaseGetUserId();
+                if (!author_id) throw new Error("Please log in again.");
+
+                let finalImageUrl = currentImageUrl;
+                
+                if (imageFile) {
+                    submitButton.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> Uploading Image...';
+                    finalImageUrl = await supabaseUploadFile(imageFile);
+                    if (!finalImageUrl) throw new Error("Image upload failed.");
+                } else if (!finalImageUrl) {
+                    throw new Error("Cover image is required.");
+                }
+
+                const postData = {
+                    title: title,
+                    content: content,
+                    category: category,
+                    cover_image: finalImageUrl,
+                    author_id: author_id,
+                };
+                
+                let success = false;
+                
+                if (currentPostId) {
+                    submitButton.innerHTML = '<i class="fas fa-save"></i> Saving...';
+                    const updateData = { title, content, category, cover_image: finalImageUrl };
+                    success = await supabaseUpdatePost(currentPostId, updateData);
+                } else {
+                    submitButton.innerHTML = '<i class="fas fa-paper-plane"></i> Publishing...';
+                    const newPost = await supabaseCreatePost(postData);
+                    success = !!newPost;
+                }
+
+                if (success) {
+                    alert("Success!");
+                    window.location.href = "admin.html"; 
+                } else {
+                    throw new Error("Database operation failed.");
+                }
+
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            } finally {
+                submitButton.innerHTML = currentPostId ? '<i class="fas fa-save"></i> Update Post' : '<i class="fas fa-paper-plane"></i> Publish Post';
+                submitButton.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
